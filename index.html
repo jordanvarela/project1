@@ -1,0 +1,301 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#eff8ff">
+  <meta name="description" content="A simple daily water intake tracker.">
+  <title>Waterlog — Daily Water Tracker</title>
+  <style>
+    :root {
+      color-scheme: light;
+      --ink: #14324b;
+      --muted: #688096;
+      --blue: #168bd2;
+      --blue-dark: #0876bb;
+      --pale: #e8f5ff;
+      --line: #e3edf4;
+      --white: #fff;
+      --shadow: 0 18px 50px rgba(31, 82, 117, .11);
+    }
+
+    * { box-sizing: border-box; }
+    body {
+      min-height: 100vh;
+      margin: 0;
+      padding: 36px 18px;
+      background: radial-gradient(ellipse at 50% 0%, #dff2ff 0, #f5faff 48%, #f6f9fc 100%);
+      color: var(--ink);
+      font-family: ui-rounded, "SF Pro Rounded", "Segoe UI", system-ui, sans-serif;
+    }
+
+    button, input { font: inherit; }
+    button { cursor: pointer; }
+    .app { width: min(100%, 520px); margin: 0 auto; }
+    .brand { display: flex; align-items: center; gap: 11px; margin: 0 0 20px 4px; }
+    .brand-mark {
+      display: grid; width: 42px; height: 42px; place-items: center;
+      border-radius: 14px; background: #d7efff; font-size: 23px;
+    }
+    .brand h1 { margin: 0; font-size: 19px; letter-spacing: -.4px; }
+    .brand p { margin: 2px 0 0; color: var(--muted); font-size: 12px; }
+    .card {
+      overflow: hidden; border: 1px solid rgba(216, 231, 242, .85); border-radius: 26px;
+      background: rgba(255,255,255,.94); box-shadow: var(--shadow);
+    }
+    .main-card { padding: 28px 28px 24px; text-align: center; }
+    .date-label { margin: 0; color: var(--muted); font-size: 13px; font-weight: 650; }
+    .progress-wrap { display: grid; place-items: center; margin: 24px auto 19px; }
+    .progress-ring { width: 220px; height: 220px; overflow: visible; transform: rotate(-90deg); }
+    .ring-track, .ring-value { fill: none; stroke-width: 13; }
+    .ring-track { stroke: #eaf3f9; }
+    .ring-value {
+      stroke: var(--blue); stroke-linecap: round;
+      transition: stroke-dashoffset .55s ease;
+    }
+    .ring-content { position: absolute; display: flex; flex-direction: column; align-items: center; }
+    .amount { color: var(--ink); font-size: 46px; font-weight: 760; letter-spacing: -2px; line-height: 1.05; }
+    .amount-unit { margin-top: 5px; color: var(--muted); font-size: 14px; }
+    .goal-copy { margin: 0; color: var(--muted); font-size: 14px; }
+    .goal-copy strong { color: var(--ink); }
+    .goal-row { display: flex; justify-content: center; align-items: center; gap: 8px; margin-top: 11px; }
+    .goal-row label { color: var(--muted); font-size: 12px; }
+    .goal-input {
+      width: 78px; padding: 6px 8px; border: 1px solid var(--line); border-radius: 9px;
+      color: var(--ink); background: #fbfdff; text-align: center; font-size: 13px;
+    }
+    .section { padding: 22px 24px; border-top: 1px solid var(--line); }
+    .section-heading { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; margin: 0 0 14px; }
+    .section-heading h2 { margin: 0; font-size: 15px; letter-spacing: -.2px; }
+    .section-heading span { color: var(--muted); font-size: 12px; }
+    .presets { display: grid; grid-template-columns: repeat(4, 1fr); gap: 9px; }
+    .preset {
+      min-height: 76px; padding: 10px 5px; border: 1px solid #dcecf7; border-radius: 15px;
+      background: #f7fbff; color: var(--ink); transition: .15s ease;
+    }
+    .preset:hover { transform: translateY(-2px); border-color: #9bd5f7; background: #eff8ff; }
+    .preset:active { transform: scale(.97); }
+    .preset .glass { display: block; margin-bottom: 5px; font-size: 20px; }
+    .preset strong { display: block; font-size: 13px; }
+    .preset small { display: block; margin-top: 2px; color: var(--muted); font-size: 10px; }
+    .custom-row { display: flex; gap: 9px; margin-top: 12px; }
+    .custom-row input {
+      width: 100%; min-width: 0; padding: 12px 13px; border: 1px solid var(--line);
+      border-radius: 12px; outline: none; color: var(--ink); background: #fff;
+    }
+    .custom-row input:focus, .goal-input:focus { border-color: var(--blue); box-shadow: 0 0 0 3px rgba(22,139,210,.12); }
+    .add-custom {
+      flex: 0 0 auto; padding: 0 17px; border: 0; border-radius: 12px;
+      background: var(--blue); color: white; font-weight: 700;
+    }
+    .add-custom:hover { background: var(--blue-dark); }
+    .history { padding-top: 19px; }
+    .history-list { display: grid; gap: 10px; }
+    .history-item { display: flex; align-items: center; gap: 11px; }
+    .history-icon { display: grid; width: 36px; height: 36px; place-items: center; border-radius: 12px; background: var(--pale); font-size: 17px; }
+    .history-details { flex: 1; text-align: left; }
+    .history-details strong { display: block; font-size: 13px; font-weight: 650; }
+    .history-details small { color: var(--muted); font-size: 11px; }
+    .history-amount { font-size: 13px; font-weight: 700; }
+    .empty { margin: 2px 0 0; color: var(--muted); font-size: 13px; text-align: center; }
+    .footer { margin: 15px 0 0; color: #8498a9; font-size: 11px; text-align: center; }
+    .toast {
+      position: fixed; right: 18px; bottom: 20px; left: 18px; width: fit-content; max-width: calc(100% - 36px);
+      margin: auto; padding: 11px 16px; border-radius: 12px; background: #173a53; color: white;
+      box-shadow: 0 8px 24px rgba(20,50,75,.22); font-size: 13px;
+      opacity: 0; transform: translateY(8px); pointer-events: none; transition: .2s ease;
+    }
+    .toast.visible { opacity: 1; transform: translateY(0); }
+    button:focus-visible { outline: 3px solid rgba(22,139,210,.4); outline-offset: 3px; }
+
+    @media (max-width: 420px) {
+      body { padding: 22px 12px; }
+      .main-card { padding: 24px 18px 21px; }
+      .section { padding: 19px 17px; }
+      .progress-ring { width: 200px; height: 200px; }
+      .presets { gap: 7px; }
+      .preset { min-height: 71px; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after { scroll-behavior: auto !important; transition-duration: .01ms !important; }
+    }
+  </style>
+</head>
+<body>
+  <main class="app">
+    <header class="brand">
+      <div class="brand-mark" aria-hidden="true">💧</div>
+      <div><h1>Waterlog</h1><p>A little hydration, one glass at a time</p></div>
+    </header>
+
+    <section class="card" aria-label="Daily water intake tracker">
+      <div class="main-card">
+        <p class="date-label" id="todayLabel"></p>
+        <div class="progress-wrap">
+          <svg class="progress-ring" viewBox="0 0 220 220" role="img" aria-labelledby="progressTitle progressDesc">
+            <title id="progressTitle">Daily hydration progress</title>
+            <desc id="progressDesc">0 milliliters of a 2000 milliliter goal</desc>
+            <circle class="ring-track" cx="110" cy="110" r="92"></circle>
+            <circle class="ring-value" id="progressRing" cx="110" cy="110" r="92"></circle>
+          </svg>
+          <div class="ring-content" aria-live="polite" aria-atomic="true">
+            <div class="amount"><span id="totalAmount">0</span></div>
+            <div class="amount-unit">ml drank today</div>
+          </div>
+        </div>
+        <p class="goal-copy"><strong id="remainingAmount">2,000 ml</strong> to reach your daily goal</p>
+        <div class="goal-row">
+          <label for="goalInput">Daily goal</label>
+          <input class="goal-input" id="goalInput" type="number" min="250" max="10000" step="250" value="2000" inputmode="numeric" aria-label="Daily water goal in milliliters">
+          <span class="goal-row-label" style="color:var(--muted);font-size:12px">ml</span>
+        </div>
+      </div>
+
+      <div class="section">
+        <div class="section-heading"><h2>Add a drink</h2><span>Choose a serving size</span></div>
+        <div class="presets" aria-label="Quick add water">
+          <button class="preset" type="button" data-amount="150" aria-label="Add 150 milliliters"><span class="glass" aria-hidden="true">🥛</span><strong>150 ml</strong><small>small glass</small></button>
+          <button class="preset" type="button" data-amount="250" aria-label="Add 250 milliliters"><span class="glass" aria-hidden="true">🥛</span><strong>250 ml</strong><small>regular glass</small></button>
+          <button class="preset" type="button" data-amount="350" aria-label="Add 350 milliliters"><span class="glass" aria-hidden="true">🫗</span><strong>350 ml</strong><small>large glass</small></button>
+          <button class="preset" type="button" data-amount="500" aria-label="Add 500 milliliters"><span class="glass" aria-hidden="true">🧴</span><strong>500 ml</strong><small>bottle</small></button>
+        </div>
+        <form class="custom-row" id="customForm">
+          <input id="customAmount" type="number" min="1" max="5000" step="1" placeholder="Other amount in ml" inputmode="numeric" aria-label="Custom amount in milliliters" required>
+          <button class="add-custom" type="submit">Add</button>
+        </form>
+      </div>
+
+      <div class="section history">
+        <div class="section-heading"><h2>Today's drinks</h2><span id="drinkCount">0 drinks</span></div>
+        <div class="history-list" id="historyList" aria-live="polite"></div>
+      </div>
+    </section>
+    <p class="footer">Your progress is saved on this device.</p>
+  </main>
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+  <script>
+    (() => {
+      const STORAGE_KEY = 'waterlog-data-v1';
+      const DEFAULT_GOAL = 2000;
+      const ring = document.getElementById('progressRing');
+      const circumference = 2 * Math.PI * 92;
+      ring.style.strokeDasharray = `${circumference} ${circumference}`;
+      const todayKey = getLocalDateKey(new Date());
+      let data = loadData();
+      let toastTimer;
+
+      function getLocalDateKey(date) {
+        const year = date.getFullYear();
+        const month = String(date.getMonth() + 1).padStart(2, '0');
+        const day = String(date.getDate()).padStart(2, '0');
+        return `${year}-${month}-${day}`;
+      }
+
+      function loadData() {
+        try {
+          const parsed = JSON.parse(localStorage.getItem(STORAGE_KEY) || '{}');
+          if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) return { goal: DEFAULT_GOAL, days: {} };
+          const goal = Number(parsed.goal);
+          const days = parsed.days && typeof parsed.days === 'object' && !Array.isArray(parsed.days) ? parsed.days : {};
+          return { goal: Number.isFinite(goal) && goal >= 250 ? goal : DEFAULT_GOAL, days };
+        } catch {
+          return { goal: DEFAULT_GOAL, days: {} };
+        }
+      }
+
+      function saveData() {
+        try {
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
+        } catch {
+          showToast('Could not save your progress on this device.');
+        }
+      }
+
+      function getTodayEntries() {
+        const entries = data.days[todayKey];
+        return Array.isArray(entries) ? entries.filter(entry => Number.isFinite(Number(entry.amount)) && Number(entry.amount) > 0) : [];
+      }
+
+      function render() {
+        const entries = getTodayEntries();
+        const total = entries.reduce((sum, entry) => sum + Number(entry.amount), 0);
+        const goal = data.goal;
+        const remaining = Math.max(goal - total, 0);
+        const progress = Math.min(total / goal, 1);
+        const percent = Math.round((total / goal) * 100);
+
+        document.getElementById('todayLabel').textContent = new Intl.DateTimeFormat(undefined, {
+          weekday: 'long', month: 'long', day: 'numeric'
+        }).format(new Date());
+        document.getElementById('totalAmount').textContent = total.toLocaleString();
+        document.getElementById('remainingAmount').textContent = remaining.toLocaleString() + ' ml';
+        document.getElementById('goalInput').value = goal;
+        document.getElementById('progressDesc').textContent = `${total} milliliters of a ${goal} milliliter goal, ${percent}% complete`;
+        ring.style.strokeDashoffset = String(circumference * (1 - progress));
+        ring.setAttribute('aria-label', `${percent}% of daily water goal`);
+        document.getElementById('drinkCount').textContent = `${entries.length} ${entries.length === 1 ? 'drink' : 'drinks'}`;
+
+        const list = document.getElementById('historyList');
+        if (!entries.length) {
+          list.innerHTML = '<p class="empty">No drinks logged yet. Add your first glass above!</p>';
+          return;
+        }
+        list.innerHTML = [...entries].reverse().map(entry => {
+          const time = new Date(entry.time);
+          const timeLabel = Number.isNaN(time.getTime()) ? '' : new Intl.DateTimeFormat(undefined, { hour: 'numeric', minute: '2-digit' }).format(time);
+          return `<div class="history-item"><span class="history-icon" aria-hidden="true">💧</span><div class="history-details"><strong>Water</strong><small>${escapeHtml(timeLabel)}</small></div><span class="history-amount">+${Number(entry.amount).toLocaleString()} ml</span></div>`;
+        }).join('');
+      }
+
+      function escapeHtml(value) {
+        return String(value).replace(/[&<>"']/g, character => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[character]);
+      }
+
+      function addWater(amount) {
+        const value = Number(amount);
+        if (!Number.isFinite(value) || value <= 0 || value > 5000) {
+          showToast('Enter an amount between 1 and 5,000 ml.');
+          return false;
+        }
+        if (!Array.isArray(data.days[todayKey])) data.days[todayKey] = [];
+        data.days[todayKey].push({ amount: Math.round(value), time: new Date().toISOString() });
+        saveData();
+        render();
+        showToast(`${Math.round(value)} ml added. Nice work!`);
+        return true;
+      }
+
+      function showToast(message) {
+        const toast = document.getElementById('toast');
+        toast.textContent = message;
+        toast.classList.add('visible');
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => toast.classList.remove('visible'), 2300);
+      }
+
+      document.querySelectorAll('.preset').forEach(button => {
+        button.addEventListener('click', () => addWater(button.dataset.amount));
+      });
+      document.getElementById('customForm').addEventListener('submit', event => {
+        event.preventDefault();
+        const input = document.getElementById('customAmount');
+        if (addWater(input.value)) input.value = '';
+      });
+      document.getElementById('goalInput').addEventListener('change', event => {
+        const goal = Number(event.target.value);
+        if (!Number.isFinite(goal) || goal < 250 || goal > 10000) {
+          event.target.value = data.goal;
+          showToast('Your goal must be between 250 and 10,000 ml.');
+          return;
+        }
+        data.goal = Math.round(goal);
+        saveData();
+        render();
+      });
+
+      render();
+    })();
+  </script>
+</body>
+</html>
