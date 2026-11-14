@@ -4,8 +4,8 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#eff8ff">
-  <meta name="description" content="A simple daily water intake tracker.">
-  <title>Waterlog — Daily Water Tracker</title>
+  <meta name="description" content="A water intake tracker with a daily todo list.">
+  <title>Waterlog — Water + Tasks</title>
   <style>
     :root {
       color-scheme: light;
@@ -17,6 +17,8 @@
       --line: #e3edf4;
       --white: #fff;
       --shadow: 0 18px 50px rgba(31, 82, 117, .11);
+      --success: #22a26a;
+      --danger: #e25d5d;
     }
 
     * { box-sizing: border-box; }
@@ -31,7 +33,7 @@
 
     button, input { font: inherit; }
     button { cursor: pointer; }
-    .app { width: min(100%, 520px); margin: 0 auto; }
+    .app { width: min(100%, 620px); margin: 0 auto; }
     .brand { display: flex; align-items: center; gap: 11px; margin: 0 0 20px 4px; }
     .brand-mark {
       display: grid; width: 42px; height: 42px; place-items: center;
@@ -83,12 +85,11 @@
       width: 100%; min-width: 0; padding: 12px 13px; border: 1px solid var(--line);
       border-radius: 12px; outline: none; color: var(--ink); background: #fff;
     }
-    .custom-row input:focus, .goal-input:focus { border-color: var(--blue); box-shadow: 0 0 0 3px rgba(22,139,210,.12); }
-    .add-custom {
+    .add-custom, .add-task {
       flex: 0 0 auto; padding: 0 17px; border: 0; border-radius: 12px;
       background: var(--blue); color: white; font-weight: 700;
     }
-    .add-custom:hover { background: var(--blue-dark); }
+    .add-custom:hover, .add-task:hover { background: var(--blue-dark); }
     .history { padding-top: 19px; }
     .history-list { display: grid; gap: 10px; }
     .history-item { display: flex; align-items: center; gap: 11px; }
@@ -98,6 +99,31 @@
     .history-details small { color: var(--muted); font-size: 11px; }
     .history-amount { font-size: 13px; font-weight: 700; }
     .empty { margin: 2px 0 0; color: var(--muted); font-size: 13px; text-align: center; }
+    .todo-form { display: flex; gap: 9px; margin-top: 8px; }
+    .todo-form input {
+      width: 100%; min-width: 0; padding: 12px 13px; border: 1px solid var(--line);
+      border-radius: 12px; outline: none; color: var(--ink); background: #fff;
+    }
+    .todo-form input:focus, .custom-row input:focus, .goal-input:focus { border-color: var(--blue); box-shadow: 0 0 0 3px rgba(22,139,210,.12); }
+    .todo-list { display: grid; gap: 10px; margin-top: 15px; }
+    .todo-item {
+      display: flex; align-items: center; gap: 10px; padding: 10px 12px; border: 1px solid var(--line);
+      border-radius: 12px; background: #fbfdff;
+    }
+    .todo-item input[type="checkbox"] {
+      width: 18px; height: 18px; accent-color: var(--success);
+      flex-shrink: 0;
+    }
+    .todo-text {
+      flex: 1; min-width: 0; word-break: break-word; font-size: 14px; color: var(--ink);
+    }
+    .todo-item.done .todo-text {
+      color: var(--muted); text-decoration: line-through; opacity: .8;
+    }
+    .delete-todo {
+      border: 0; border-radius: 9px; background: #ffe8e8; color: var(--danger);
+      font-weight: 700; padding: 6px 8px; min-width: 34px;
+    }
     .footer { margin: 15px 0 0; color: #8498a9; font-size: 11px; text-align: center; }
     .toast {
       position: fixed; right: 18px; bottom: 20px; left: 18px; width: fit-content; max-width: calc(100% - 36px);
@@ -106,14 +132,14 @@
       opacity: 0; transform: translateY(8px); pointer-events: none; transition: .2s ease;
     }
     .toast.visible { opacity: 1; transform: translateY(0); }
-    button:focus-visible { outline: 3px solid rgba(22,139,210,.4); outline-offset: 3px; }
+    button:focus-visible, input:focus-visible { outline: 3px solid rgba(22,139,210,.4); outline-offset: 3px; }
 
     @media (max-width: 420px) {
       body { padding: 22px 12px; }
       .main-card { padding: 24px 18px 21px; }
       .section { padding: 19px 17px; }
       .progress-ring { width: 200px; height: 200px; }
-      .presets { gap: 7px; }
+      .presets { grid-template-columns: repeat(2, minmax(0, 1fr)); }
       .preset { min-height: 71px; }
     }
     @media (prefers-reduced-motion: reduce) {
@@ -125,10 +151,10 @@
   <main class="app">
     <header class="brand">
       <div class="brand-mark" aria-hidden="true">💧</div>
-      <div><h1>Waterlog</h1><p>A little hydration, one glass at a time</p></div>
+      <div><h1>Waterlog</h1><p>Hydration + daily tasks</p></div>
     </header>
 
-    <section class="card" aria-label="Daily water intake tracker">
+    <section class="card" aria-label="Daily water intake tracker and todo list">
       <div class="main-card">
         <p class="date-label" id="todayLabel"></p>
         <div class="progress-wrap">
@@ -169,8 +195,17 @@
         <div class="section-heading"><h2>Today's drinks</h2><span id="drinkCount">0 drinks</span></div>
         <div class="history-list" id="historyList" aria-live="polite"></div>
       </div>
+
+      <div class="section">
+        <div class="section-heading"><h2>Today's todo list</h2><span id="todoCount">0 tasks</span></div>
+        <form class="todo-form" id="todoForm">
+          <input id="todoInput" type="text" maxlength="120" placeholder="Add a task for today" aria-label="Add a todo item" required>
+          <button class="add-task" type="submit">Add</button>
+        </form>
+        <div class="todo-list" id="todoList" aria-live="polite"></div>
+      </div>
     </section>
-    <p class="footer">Your progress is saved on this device.</p>
+    <p class="footer">Your progress and tasks are saved on this device.</p>
   </main>
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
@@ -195,12 +230,17 @@
       function loadData() {
         try {
           const parsed = JSON.parse(localStorage.getItem(STORAGE_KEY) || '{}');
-          if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) return { goal: DEFAULT_GOAL, days: {} };
+          if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) return { goal: DEFAULT_GOAL, days: {}, todos: [] };
           const goal = Number(parsed.goal);
           const days = parsed.days && typeof parsed.days === 'object' && !Array.isArray(parsed.days) ? parsed.days : {};
-          return { goal: Number.isFinite(goal) && goal >= 250 ? goal : DEFAULT_GOAL, days };
+          const todos = Array.isArray(parsed.todos) ? parsed.todos.map(item => ({
+            id: item && item.id ? item.id : `todo-${Date.now()}-${Math.random().toString(16).slice(2)}`,
+            text: typeof item?.text === 'string' ? item.text.trim() : '',
+            done: Boolean(item?.done)
+          })).filter(item => item.text.length > 0) : [];
+          return { goal: Number.isFinite(goal) && goal >= 250 ? goal : DEFAULT_GOAL, days, todos };
         } catch {
-          return { goal: DEFAULT_GOAL, days: {} };
+          return { goal: DEFAULT_GOAL, days: {}, todos: [] };
         }
       }
 
@@ -217,7 +257,7 @@
         return Array.isArray(entries) ? entries.filter(entry => Number.isFinite(Number(entry.amount)) && Number(entry.amount) > 0) : [];
       }
 
-      function render() {
+      function renderWater() {
         const entries = getTodayEntries();
         const total = entries.reduce((sum, entry) => sum + Number(entry.amount), 0);
         const goal = data.goal;
@@ -248,6 +288,26 @@
         }).join('');
       }
 
+      function renderTodos() {
+        const list = document.getElementById('todoList');
+        const todoCount = document.getElementById('todoCount');
+        const count = data.todos.length;
+        todoCount.textContent = `${count} ${count === 1 ? 'task' : 'tasks'}`;
+
+        if (!count) {
+          list.innerHTML = '<p class="empty">No tasks yet. Add something to keep your day moving.</p>';
+          return;
+        }
+
+        list.innerHTML = data.todos.map(item => `
+          <label class="todo-item ${item.done ? 'done' : ''}">
+            <input type="checkbox" data-id="${item.id}" ${item.done ? 'checked' : ''} aria-label="Mark task complete: ${escapeHtml(item.text)}">
+            <span class="todo-text">${escapeHtml(item.text)}</span>
+            <button class="delete-todo" type="button" data-delete-id="${item.id}" aria-label="Delete task: ${escapeHtml(item.text)}">✕</button>
+          </label>
+        `).join('');
+      }
+
       function escapeHtml(value) {
         return String(value).replace(/[&<>"']/g, character => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[character]);
       }
@@ -261,9 +321,43 @@
         if (!Array.isArray(data.days[todayKey])) data.days[todayKey] = [];
         data.days[todayKey].push({ amount: Math.round(value), time: new Date().toISOString() });
         saveData();
-        render();
+        renderWater();
         showToast(`${Math.round(value)} ml added. Nice work!`);
         return true;
+      }
+
+      function addTodo(taskText) {
+        const text = String(taskText).trim();
+        if (!text) {
+          showToast('Task text cannot be empty.');
+          return false;
+        }
+        if (data.todos.some(item => item.text.toLowerCase() === text.toLowerCase())) {
+          showToast('This task already exists.');
+          return false;
+        }
+        data.todos.push({
+          id: `todo-${Date.now()}-${Math.random().toString(16).slice(2)}`,
+          text,
+          done: false
+        });
+        saveData();
+        renderTodos();
+        showToast('Task added.');
+        return true;
+      }
+
+      function toggleTodo(id) {
+        data.todos = data.todos.map(item => item.id === id ? { ...item, done: !item.done } : item);
+        saveData();
+        renderTodos();
+      }
+
+      function deleteTodo(id) {
+        data.todos = data.todos.filter(item => item.id !== id);
+        saveData();
+        renderTodos();
+        showToast('Task removed.');
       }
 
       function showToast(message) {
@@ -277,11 +371,13 @@
       document.querySelectorAll('.preset').forEach(button => {
         button.addEventListener('click', () => addWater(button.dataset.amount));
       });
+
       document.getElementById('customForm').addEventListener('submit', event => {
         event.preventDefault();
         const input = document.getElementById('customAmount');
         if (addWater(input.value)) input.value = '';
       });
+
       document.getElementById('goalInput').addEventListener('change', event => {
         const goal = Number(event.target.value);
         if (!Number.isFinite(goal) || goal < 250 || goal > 10000) {
@@ -291,10 +387,31 @@
         }
         data.goal = Math.round(goal);
         saveData();
-        render();
+        renderWater();
       });
 
-      render();
+      document.getElementById('todoForm').addEventListener('submit', event => {
+        event.preventDefault();
+        const input = document.getElementById('todoInput');
+        if (addTodo(input.value)) input.value = '';
+      });
+
+      document.getElementById('todoList').addEventListener('change', event => {
+        const target = event.target;
+        if (target && target.matches('input[type="checkbox"]')) {
+          toggleTodo(target.dataset.id);
+        }
+      });
+
+      document.getElementById('todoList').addEventListener('click', event => {
+        const target = event.target;
+        if (target && target.matches('button[data-delete-id]')) {
+          deleteTodo(target.dataset.deleteId);
+        }
+      });
+
+      renderWater();
+      renderTodos();
     })();
   </script>
 </body>
