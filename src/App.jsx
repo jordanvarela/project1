@@ -1,3 +1,4 @@
+import React from 'react';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Area, AreaChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
 import { Activity, Bell, BellOff, BookOpen, BriefcaseBusiness, Check, ChevronRight, CircleHelp, Clock3, Droplets, Dumbbell, Home, MapPin, Moon, Plus, Search, ShieldAlert, Sun, Trash2, TrendingUp, UserRound, Utensils, Wallet, Waves, HeartPulse, Plane, Lightbulb, CalendarDays, ListTodo, LogOut, CheckCircle2 } from 'lucide-react';
